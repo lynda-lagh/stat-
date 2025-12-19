@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 PCA & Regression Quiz - Test Your Knowledge!</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.2em;
+        }
+        
+        .score-display {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        
+        .question-card {
+            background: #f8f9fa;
+            padding: 30px;
+            margin-bottom: 25px;
+            border-radius: 15px;
+            border: 3px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+        
+        .question-card.correct {
+            border-color: #4caf50;
+            background: #e8f5e9;
+        }
+        
+        .question-card.incorrect {
+            border-color: #f44336;
+            background: #ffebee;
+        }
+        
+        .question-number {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .question-text {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .option {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.1em;
+        }
+        
+        .option:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+            transform: translateX(5px);
+        }
+        
+        .option.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .option.correct-answer {
+            background: #4caf50;
+            color: white;
+            border-color: #4caf50;
+        }
+        
+        .option.wrong-answer {
+            background: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+        
+        .option.disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .explanation {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            display: none;
+        }
+        
+        .explanation.show {
+            display: block;
+        }
+        
+        .explanation h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+        
+        .explanation p {
+            color: #555;
+            line-height: 1.6;
+            font-size: 1.05em;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 18px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.3em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 30px;
+        }
+        
+        .submit-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .results {
+            background: linear-gradient(135deg, #4caf50, #66bb6a);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+        }
+        
+        .results.show {
+            display: block;
+        }
+        
+        .results h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+        
+        .results .score {
+            font-size: 4em;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        
+        .results .message {
+            font-size: 1.5em;
+            margin: 20px 0;
+        }
+        
+        .restart-btn {
+            background: white;
+            color: #4caf50;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+        
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .category-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .cat-pca {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .cat-regression {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+        
+        .cat-comparison {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+        
+        .cat-metrics {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 PCA & Regression Knowledge Quiz</h1>
+        <p class="subtitle">Test your understanding of Principal Component Analysis, Regression, and Method Comparison!</p>
+        
+        <div class="score-display" id="scoreDisplay">
+            Questions Answered: <span id="answered">0</span> / <span id="total">20</span>
+        </div>
+        
+        <div id="quiz-container">
+            <!-- Questions will be loaded here -->
+        </div>
+        
+        <button class="submit-btn" id="submitBtn" onclick="showResults()">📊 Show My Results!</button>
+        
+        <div class="results" id="results">
+            <h2>🎉 Quiz Completed!</h2>
+            <div class="score" id="finalScore">0/20</div>
+            <div class="message" id="resultMessage">Great job!</div>
+            <button class="restart-btn" onclick="location.reload()">🔄 Try Again</button>
+            <button class="restart-btn" onclick="window.location.href='interactive_heart_rate_dashboard_v1.html'" style="background: #667eea; color: white; margin-left: 10px;">
+                🫀 Back to Dashboard
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        const quizData = [
+            {
+                category: "PCA",
+                question: "What does PCA stand for?",
+                options: [
+                    "Principal Component Analysis",
+                    "Primary Calculation Algorithm",
+                    "Predictive Clustering Analysis",
+                    "Pattern Classification Algorithm"
+                ],
+                correct: 0,
+                explanation: "PCA stands for Principal Component Analysis. It's a technique used to reduce the number of features (dimensions) in your data while keeping the most important information."
+            },
+            {
+                category: "PCA",
+                question: "What is the main goal of PCA?",
+                options: [
+                    "To increase the number of features",
+                    "To reduce dimensionality while preserving variance",
+                    "To classify data into categories",
+                    "To remove all noise from data"
+                ],
+                correct: 1,
+                explanation: "The main goal of PCA is to reduce dimensionality (number of features) while preserving as much variance (information) as possible. For example, reducing 50 features to 5 components while keeping 99% of the information."
+            },
+            {
+                category: "PCA",
+                question: "If you have 50 features and apply PCA to get 5 principal components, what is the dimensionality reduction?",
+                options: [
+                    "10%",
+                    "50%",
+                    "90%",
+                    "95%"
+                ],
+                correct: 2,
+                explanation: "Going from 50 to 5 is a 90% reduction. Formula: (50-5)/50 × 100% = 90%. This dramatically simplifies the data while (ideally) keeping most of the important information."
+            },
+            {
+                category: "PCA",
+                question: "Before applying PCA, why do we standardize (z-score normalize) the data?",
+                options: [
+                    "To make the data look prettier",
+                    "To put all features on the same scale",
+                    "To remove outliers",
+                    "To increase accuracy"
+                ],
+                correct: 1,
+                explanation: "We standardize so all features are on the same scale (mean=0, std=1). Otherwise, features with larger values would dominate PCA results just because they have bigger numbers, not because they're more important."
+            },
+            {
+                category: "PCA",
+                question: "What does a principal component represent?",
+                options: [
+                    "A random combination of original features",
+                    "A weighted combination capturing maximum variance",
+                    "The average of all features",
+                    "The most important single feature"
+                ],
+                correct: 1,
+                explanation: "Each principal component is a weighted combination of original features, designed to capture the maximum remaining variance in the data. PC1 captures the most variance, PC2 the second most, and so on."
+            },
+            {
+                category: "PCA",
+                question: "In the steps of PCA, what comes FIRST?",
+                options: [
+                    "Calculate eigenvalues",
+                    "Standardize the data",
+                    "Project data onto components",
+                    "Select number of components"
+                ],
+                correct: 1,
+                explanation: "The correct order is: 1) Standardize data, 2) Calculate covariance matrix, 3) Find eigenvalues/eigenvectors, 4) Select top components, 5) Transform data. Standardization must come first!"
+            },
+            {
+                category: "Regression",
+                question: "What is the purpose of Linear Regression?",
+                options: [
+                    "To group data into clusters",
+                    "To predict a continuous numerical value",
+                    "To classify data into categories",
+                    "To reduce dimensions"
+                ],
+                correct: 1,
+                explanation: "Linear Regression predicts a continuous numerical value (like a risk score from 0-100, house price, temperature, etc.) based on input features. It finds the best line/plane that fits the data."
+            },
+            {
+                category: "Regression",
+                question: "In ACPR (PCA + Regression), which comes first?",
+                options: [
+                    "Regression then PCA",
+                    "PCA then Regression",
+                    "They happen simultaneously",
+                    "The order doesn't matter"
+                ],
+                correct: 1,
+                explanation: "In ACPR, PCA comes FIRST to reduce dimensions (50→5 features), THEN Linear Regression uses those 5 components to make predictions. Think: 'simplify first, then predict.'"
+            },
+            {
+                category: "Regression",
+                question: "What does the regression formula y = β₀ + β₁x₁ + β₂x₂ mean in simple terms?",
+                options: [
+                    "y equals the sum of random numbers",
+                    "y equals a starting value plus weighted inputs",
+                    "y equals the average of all x values",
+                    "y equals x divided by beta"
+                ],
+                correct: 1,
+                explanation: "β₀ is the starting value (intercept), and each x is multiplied by its weight (β) then added together. Like a recipe: y = 10 (base) + 0.5×(heart rate) + 0.3×(age) + ..."
+            },
+            {
+                category: "Regression",
+                question: "If β₁ = 0.5 for heart rate in the regression formula, what does this mean?",
+                options: [
+                    "Heart rate doesn't affect the prediction",
+                    "For every 1 bpm increase, risk increases by 0.5",
+                    "Heart rate should be divided by 2",
+                    "The prediction is always 0.5"
+                ],
+                correct: 1,
+                explanation: "The coefficient (β₁ = 0.5) means: for every 1 unit increase in heart rate, the predicted risk increases by 0.5 points. It shows the 'effect size' of that feature."
+            },
+            {
+                category: "Metrics",
+                question: "What does R² (R-squared) measure?",
+                options: [
+                    "The average error in predictions",
+                    "How many features you have",
+                    "Percentage of variance explained by the model",
+                    "The speed of the algorithm"
+                ],
+                correct: 2,
+                explanation: "R² tells you what percentage of the variation in the target variable is explained by your model. R²=0.99 means 99% explained (excellent!). R²=0.50 means only 50% explained (not great)."
+            },
+            {
+                category: "Metrics",
+                question: "An R² of 0.9893 means:",
+                options: [
+                    "The model is 98.93% accurate",
+                    "98.93% of variance is explained",
+                    "The error is 98.93%",
+                    "The model works 98.93% of the time"
+                ],
+                correct: 1,
+                explanation: "R² = 0.9893 means the model explains 98.93% of the variance in the data. This is excellent! It means your predictions are very close to the actual values."
+            },
+            {
+                category: "Metrics",
+                question: "What does RMSE (Root Mean Squared Error) measure?",
+                options: [
+                    "The percentage of correct predictions",
+                    "The average distance between predicted and actual values",
+                    "How fast the algorithm runs",
+                    "The number of features used"
+                ],
+                correct: 1,
+                explanation: "RMSE measures the average 'distance' (error) between your predictions and actual values. RMSE = 1.08 means predictions are off by about 1.08 points on average. Lower is better!"
+            },
+            {
+                category: "Metrics",
+                question: "For RMSE, which is better?",
+                options: [
+                    "RMSE = 10.5",
+                    "RMSE = 1.08",
+                    "RMSE = 50.2",
+                    "RMSE = 100"
+                ],
+                correct: 1,
+                explanation: "Lower RMSE is better! RMSE = 1.08 means small errors (predictions very close to actual). RMSE = 100 means huge errors (predictions way off). Always want RMSE as low as possible!"
+            },
+            {
+                category: "Comparison",
+                question: "When comparing two methods with R² of 0.9893 vs 0.9894, what can you conclude?",
+                options: [
+                    "They are essentially the same (difference is tiny)",
+                    "The second is much better",
+                    "The first method failed",
+                    "You need more data to compare"
+                ],
+                correct: 0,
+                explanation: "0.0001 difference (0.01%) is negligible! Both methods are excellent and essentially equivalent in accuracy. In this case, you'd choose based on other factors like simplicity or speed."
+            },
+            {
+                category: "Comparison",
+                question: "Method A: R²=0.99, 5 parameters. Method B: R²=0.99, 250 parameters. Which is better?",
+                options: [
+                    "Method B (more parameters = more powerful)",
+                    "Method A (same accuracy but much simpler)",
+                    "They are exactly the same",
+                    "Impossible to say"
+                ],
+                correct: 1,
+                explanation: "Method A is better! Same accuracy (R²=0.99) but 50× simpler (5 vs 250 parameters). Simpler models are: easier to interpret, faster to run, less prone to overfitting. Occam's Razor!"
+            },
+            {
+                category: "Comparison",
+                question: "What is 'overfitting' in machine learning?",
+                options: [
+                    "When the model is too simple",
+                    "When the model memorizes training data but fails on new data",
+                    "When you have too much data",
+                    "When the model runs too fast"
+                ],
+                correct: 1,
+                explanation: "Overfitting = model learns the training data TOO well (memorizes noise), so it fails on new data. Like a student memorizing answers without understanding—they fail when questions change slightly!"
+            },
+            {
+                category: "PCA",
+                question: "How many principal components should you keep?",
+                options: [
+                    "Always keep all of them",
+                    "Keep the minimum number that explains most variance (e.g., 95%+)",
+                    "Always keep exactly 5",
+                    "Keep half of the original features"
+                ],
+                correct: 1,
+                explanation: "Keep enough components to capture most variance (commonly 90-99%). If 5 components explain 99% of variance, keeping all 50 adds complexity with almost no benefit. Balance simplicity and information!"
+            },
+            {
+                category: "Comparison",
+                question: "Why would you implement the same method in multiple programming languages (Python, C++, R)?",
+                options: [
+                    "To waste time",
+                    "To validate correctness and show portability",
+                    "Because one language is always wrong",
+                    "To make the project look bigger"
+                ],
+                correct: 1,
+                explanation: "Cross-language validation proves your algorithm works correctly (if all give same results) and shows it's portable. Plus: Python for development, C++ for production speed, R for statistics!"
+            },
+            {
+                category: "Regression",
+                question: "What does 'training' a regression model mean?",
+                options: [
+                    "Running the code many times",
+                    "Finding the best coefficients (β values) using training data",
+                    "Testing the model on new data",
+                    "Making the computer learn to think"
+                ],
+                correct: 1,
+                explanation: "Training means finding the optimal β coefficients that minimize prediction error on the training data. The algorithm tries different values until it finds the combination that makes predictions closest to actual values."
+            }
+        ];
+        
+        let userAnswers = {};
+        let questionsAnswered = 0;
+        
+        function loadQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+            
+            quizData.forEach((q, index) => {
+                const categoryClass = {
+                    'PCA': 'cat-pca',
+                    'Regression': 'cat-regression',
+                    'Comparison': 'cat-comparison',
+                    'Metrics': 'cat-metrics'
+                }[q.category];
+                
+                const questionHTML = `
+                    <div class="question-card" id="question-${index}">
+                        <span class="question-number">Question ${index + 1}</span>
+                        <span class="category-badge ${categoryClass}">${q.category}</span>
+                        <div class="question-text">${q.question}</div>
+                        <div class="options" id="options-${index}">
+                            ${q.options.map((opt, i) => `
+                                <div class="option" onclick="selectAnswer(${index}, ${i})" id="option-${index}-${i}">
+                                    ${String.fromCharCode(65 + i)}) ${opt}
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="explanation" id="explanation-${index}">
+                            <h4>💡 Explanation:</h4>
+                            <p>${q.explanation}</p>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += questionHTML;
+            });
+            
+            updateScore();
+        }
+        
+        function selectAnswer(questionIndex, optionIndex) {
+            // Check if already answered
+            if (userAnswers[questionIndex] !== undefined) return;
+            
+            userAnswers[questionIndex] = optionIndex;
+            questionsAnswered++;
+            
+            const question = quizData[questionIndex];
+            const isCorrect = optionIndex === question.correct;
+            
+            // Update option styles
+            for (let i = 0; i < question.options.length; i++) {
+                const option = document.getElementById(`option-${questionIndex}-${i}`);
+                option.classList.add('disabled');
+                
+                if (i === question.correct) {
+                    option.classList.add('correct-answer');
+                } else if (i === optionIndex && !isCorrect) {
+                    option.classList.add('wrong-answer');
+                }
+            }
+            
+            // Show explanation
+            document.getElementById(`explanation-${questionIndex}`).classList.add('show');
+            
+            // Update question card
+            const card = document.getElementById(`question-${questionIndex}`);
+            card.classList.add(isCorrect ? 'correct' : 'incorrect');
+            
+            updateScore();
+        }
+        
+        function updateScore() {
+            document.getElementById('answered').textContent = questionsAnswered;
+            document.getElementById('total').textContent = quizData.length;
+        }
+        
+        function showResults() {
+            if (questionsAnswered < quizData.length) {
+                alert(`Please answer all ${quizData.length} questions first!\nYou've answered ${questionsAnswered} so far.`);
+                return;
+            }
+            
+            let correct = 0;
+            quizData.forEach((q, index) => {
+                if (userAnswers[index] === q.correct) correct++;
+            });
+            
+            const percentage = (correct / quizData.length) * 100;
+            
+            document.getElementById('finalScore').textContent = `${correct}/${quizData.length}`;
+            
+            let message = '';
+            if (percentage === 100) {
+                message = '🏆 Perfect Score! You are a PCA & Regression Master! 🎓';
+            } else if (percentage >= 90) {
+                message = '🌟 Excellent! You have strong understanding! 💪';
+            } else if (percentage >= 80) {
+                message = '✅ Great job! You know the fundamentals well! 👍';
+            } else if (percentage >= 70) {
+                message = '👏 Good effort! Review the explanations to improve! 📚';
+            } else if (percentage >= 60) {
+                message = '📖 Not bad! Study the concepts more and try again! 💡';
+            } else {
+                message = '🔄 Keep learning! Read the explanations carefully and retake the quiz! 📝';
+            }
+            
+            document.getElementById('resultMessage').textContent = message;
+            document.getElementById('results').classList.add('show');
+            document.getElementById('submitBtn').style.display = 'none';
+            
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Load quiz on page load
+        window.onload = loadQuiz;
+    </script>
+</body>
+</html>

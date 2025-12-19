@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🫀 Interactive Heart Rate Dashboard - Play & Learn!</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 10px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 15px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 5px;
+            font-size: 2.2em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .info-box p {
+            color: #555;
+            margin: 0;
+            font-size: 1.05em;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 360px 1fr 360px;
+            gap: 15px;
+            height: calc(100vh - 220px);
+        }
+        
+        .left-controls, .right-controls {
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        .left-controls::-webkit-scrollbar, .right-controls::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .left-controls::-webkit-scrollbar-track, .right-controls::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        .left-controls::-webkit-scrollbar-thumb, .right-controls::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        
+        .center-viz {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .control-card {
+            background: white;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+        
+        .control-card:hover {
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+            border-color: #667eea;
+        }
+        
+        .control-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .formula {
+            background: #f5f5f5;
+            padding: 8px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            margin: 8px 0;
+            border-left: 3px solid #667eea;
+            color: #1a237e;
+        }
+        
+        .explanation {
+            color: #666;
+            font-size: 0.92em;
+            line-height: 1.5;
+            margin-top: 8px;
+            padding: 8px;
+            background: #fafafa;
+            border-radius: 5px;
+        }
+        
+        .control-item {
+            margin-bottom: 8px;
+        }
+        
+        .control-item label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+        
+        .value-display {
+            background: #667eea;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        
+        .control-item input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            cursor: pointer;
+        }
+        
+        .control-item input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .control-item input[type="range"]::-webkit-slider-thumb:hover {
+            background: #764ba2;
+            transform: scale(1.2);
+        }
+        
+        .risk-display {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .risk-display h2 {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+        
+        .risk-value {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .risk-category {
+            font-size: 1.3em;
+            padding: 8px 15px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.2);
+            display: inline-block;
+            margin-top: 8px;
+        }
+        
+        .metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        
+        .metric {
+            background: rgba(255,255,255,0.15);
+            padding: 10px;
+            border-radius: 8px;
+        }
+        
+        .metric-label {
+            font-size: 0.85em;
+            opacity: 0.9;
+        }
+        
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        
+        .visualization {
+            background: white;
+            padding: 10px;
+            border-radius: 12px;
+            flex: 1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .reset-btn {
+            width: 100%;
+            padding: 12px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .reset-btn:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+        }
+        
+        .emoji {
+            font-size: 1.3em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🫀 Interactive Heart Rate Risk Prediction Dashboard</h1>
+        <p class="subtitle">Move the sliders and watch what happens! No math knowledge needed! 🎮</p>
+        
+        <div class="info-box">
+            <p><strong>👉 How to play:</strong> Move ANY slider and watch the graphs change instantly! Try to make someone healthy (green) or at risk (red)!</p>
+        </div>
+        
+        <div class="main-grid">
+            <!-- LEFT SIDE - Baseline & Breathing -->
+            <div class="left-controls">
+                <!-- Risk Score Display -->
+                <div class="risk-display" id="riskDisplay">
+                    <h2>❤️ Heart Risk Score</h2>
+                    <div class="risk-value" id="riskValue">32.5</div>
+                    <div class="risk-category" id="riskCategory">Moderate Risk</div>
+                    <div class="metrics">
+                        <div class="metric">
+                            <div class="metric-label">Average</div>
+                            <div class="metric-value" id="meanHR">76</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Variation</div>
+                            <div class="metric-value" id="hrvValue">8</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Lowest</div>
+                            <div class="metric-value" id="minHR">60</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Highest</div>
+                            <div class="metric-value" id="maxHR">90</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Baseline Control -->
+                <div class="control-card" style="border-color: #2196f3;">
+                    <h3 style="border-color: #2196f3;"><span class="emoji">💙</span> Resting Heart Rate</h3>
+                    
+                    <div class="formula">
+                        HR(baseline) = β₀
+                    </div>
+                    
+                    <div class="explanation">
+                        <strong>What is this?</strong> This is how fast your heart beats when you're sitting still and relaxed.<br><br>
+                        <strong>Normal:</strong> 60-80 beats per minute<br>
+                        <strong>Lower (50-60):</strong> You're very fit! Like an athlete! 🏃<br>
+                        <strong>Higher (90-100):</strong> Your heart works harder. Could mean stress or poor fitness. 😰
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>
+                            <span>Resting Heart Rate (bpm)</span>
+                            <span class="value-display" id="baselineValue">75</span>
+                        </label>
+                        <input type="range" id="baseline" min="50" max="100" value="75" step="1">
+                    </div>
+                </div>
+                
+                <!-- Breathing Component -->
+                <div class="control-card" style="border-color: #e91e63;">
+                    <h3 style="border-color: #e91e63;"><span class="emoji">💨</span> Breathing Effect</h3>
+                    
+                    <div class="formula">
+                        HR(breath) = A × sin(2πf×t)
+                    </div>
+                    
+                    <div class="explanation">
+                        <strong>What is this?</strong> Your heart beats faster when you breathe IN, slower when you breathe OUT. This is normal and healthy!<br><br>
+                        <strong>Size (Amplitude):</strong> How much your heart rate changes with each breath<br>
+                        <strong>Normal:</strong> 3-8 beats difference<br>
+                        <strong>Speed (Frequency):</strong> How many breaths per minute (normal: 12-20)
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>
+                            <span>How much it changes (bpm)</span>
+                            <span class="value-display" id="breathAmpValue">5</span>
+                        </label>
+                        <input type="range" id="breathAmp" min="0" max="15" value="5" step="0.5">
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>
+                            <span>Breaths per minute</span>
+                            <span class="value-display" id="breathFreqValue">15</span>
+                        </label>
+                        <input type="range" id="breathFreq" min="8" max="25" value="15" step="1">
+                    </div>
+                </div>
+                
+                <!-- HRV Component -->
+                <div class="control-card" style="border-color: #ff9800;">
+                    <h3 style="border-color: #ff9800;"><span class="emoji">🧡</span> Heart Rate Variability (HRV)</h3>
+                    
+                    <div class="formula">
+                        HR(HRV) = A × sin(2πf×t)
+                    </div>
+                    
+                    <div class="explanation">
+                        <strong>What is this?</strong> This is the "variation" in your heartbeat. Healthy hearts don't beat like a robot - they vary slightly!<br><br>
+                        <strong>⭐ IMPORTANT:</strong> MORE variation = HEALTHIER heart!<br>
+                        <strong>Good HRV (5-10):</strong> Your heart adapts well 💪<br>
+                        <strong>Bad HRV (0-2):</strong> Your heart is stressed or tired 😞
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>
+                            <span>How much it varies (bpm)</span>
+                            <span class="value-display" id="hrvAmpValue">3</span>
+                        </label>
+                        <input type="range" id="hrvAmp" min="0" max="10" value="3" step="0.5">
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>
+                            <span>How fast it varies</span>
+                            <span class="value-display" id="hrvFreqValue">0.10</span>
+                        </label>
+                        <input type="range" id="hrvFreq" min="0.05" max="0.30" value="0.10" step="0.01">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- CENTER - Visualization -->
+            <div class="center-viz">
+                <div class="visualization">
+                    <div id="componentsPlot" style="width:100%; height:100%;"></div>
+                </div>
+            </div>
+            
+            <!-- RIGHT SIDE - Activity & Noise -->
+            <div class="right-controls">
+                <!-- Activity Component -->
+                <div class="control-card" style="border-color: #f44336;">
+                    <h3 style="border-color: #f44336;"><span class="emoji">🏃</span> Physical Activity / Stress</h3>
+                    
+                    <div class="formula">
+                        HR(activity) = A × sin(2πf×t)
+                    </div>
+                    
+                    <div class="explanation">
+                        <strong>What is this?</strong> When you move, exercise, or feel stressed, your heart beats faster and harder.<br><br>
+                        <strong>At rest (0-5):</strong> Sitting on the couch 🛋️<br>
+                        <strong>Light activity (10-15):</strong> Walking, light work 🚶<br>
+                        <strong>High activity (20-30):</strong> Running, very stressed 🏃💨<br><br>
+                        <strong>Speed:</strong> How quickly your activity level changes
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>
+                            <span>Activity level (bpm)</span>
+                            <span class="value-display" id="activityAmpValue">10</span>
+                        </label>
+                        <input type="range" id="activityAmp" min="0" max="30" value="10" step="1">
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>
+                            <span>How fast it changes</span>
+                            <span class="value-display" id="activityFreqValue">0.05</span>
+                        </label>
+                        <input type="range" id="activityFreq" min="0.01" max="0.15" value="0.05" step="0.01">
+                    </div>
+                </div>
+                
+                <!-- Noise Control -->
+                <div class="control-card" style="border-color: #9e9e9e;">
+                    <h3 style="border-color: #9e9e9e;"><span class="emoji">📊</span> Measurement Noise</h3>
+                    
+                    <div class="formula">
+                        HR(noise) = ε ~ N(0, σ²)
+                    </div>
+                    
+                    <div class="explanation">
+                        <strong>What is this?</strong> No sensor is perfect! This adds small random errors, just like real heart rate monitors.<br><br>
+                        <strong>Low noise (0-1):</strong> Good quality sensor (like hospital equipment) 🏥<br>
+                        <strong>High noise (3-5):</strong> Cheap sensor (like old fitness watch) ⌚<br><br>
+                        <strong>Why it matters:</strong> Too much noise makes it hard to see the real heart rate pattern!
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>
+                            <span>Sensor quality (lower = better)</span>
+                            <span class="value-display" id="noiseValue">1</span>
+                        </label>
+                        <input type="range" id="noise" min="0" max="5" value="1" step="0.1">
+                    </div>
+                </div>
+                
+                <!-- Quick Scenarios -->
+                <div class="control-card" style="border-color: #4caf50;">
+                    <h3 style="border-color: #4caf50;"><span class="emoji">🎯</span> Quick Test Scenarios</h3>
+                    
+                    <div class="explanation">
+                        <strong>Try these to learn:</strong>
+                    </div>
+                    
+                    <button onclick="setHealthy()" style="width:100%; padding:10px; margin:5px 0; background:#4caf50; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">
+                        😊 Make Someone HEALTHY
+                    </button>
+                    
+                    <button onclick="setAtRisk()" style="width:100%; padding:10px; margin:5px 0; background:#ff5722; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">
+                        😰 Make Someone AT RISK
+                    </button>
+                    
+                    <button onclick="setAthlete()" style="width:100%; padding:10px; margin:5px 0; background:#2196f3; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">
+                        💪 Make Someone an ATHLETE
+                    </button>
+                    
+                    <button onclick="setStressed()" style="width:100%; padding:10px; margin:5px 0; background:#ff9800; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">
+                        😓 Make Someone STRESSED
+                    </button>
+                </div>
+                
+                <!-- Understanding Risk Score -->
+                <div class="control-card" style="border-color: #9c27b0;">
+                    <h3 style="border-color: #9c27b0;"><span class="emoji">📚</span> Understanding the Risk Score</h3>
+                    
+                    <div class="explanation">
+                        <strong style="color: #4caf50;">● 0-30 = LOW RISK</strong><br>
+                        Everything looks good! Heart is healthy. ✅<br><br>
+                        
+                        <strong style="color: #ff9800;">● 30-50 = MODERATE RISK</strong><br>
+                        Be careful. Watch your health. ⚠️<br><br>
+                        
+                        <strong style="color: #ff5722;">● 50-70 = ELEVATED RISK</strong><br>
+                        Not good. See a doctor soon. 🏥<br><br>
+                        
+                        <strong style="color: #f44336;">● 70-100 = HIGH RISK</strong><br>
+                        Dangerous! Need medical help now! 🚨<br><br>
+                        
+                        <strong>What makes risk higher?</strong><br>
+                        • High resting heart rate<br>
+                        • Low heart rate variability<br>
+                        • Too much stress/activity<br>
+                        • Extreme changes in heart rate
+                    </div>
+                </div>
+                
+                <button class="reset-btn" onclick="resetToDefault()">🔄 Reset Everything to Normal</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Generate 50 time points
+        const numPoints = 50;
+        const timePoints = Array.from({length: numPoints}, (_, i) => i);
+        
+        function generateHeartRateSignal() {
+            const baseline = parseFloat(document.getElementById('baseline').value);
+            const breathAmp = parseFloat(document.getElementById('breathAmp').value);
+            const breathFreq = parseFloat(document.getElementById('breathFreq').value);
+            const hrvAmp = parseFloat(document.getElementById('hrvAmp').value);
+            const hrvFreq = parseFloat(document.getElementById('hrvFreq').value);
+            const activityAmp = parseFloat(document.getElementById('activityAmp').value);
+            const activityFreq = parseFloat(document.getElementById('activityFreq').value);
+            const noiseLevel = parseFloat(document.getElementById('noise').value);
+            
+            // Generate components
+            const baselineSignal = Array(numPoints).fill(baseline);
+            const breathingSignal = timePoints.map(t => 
+                breathAmp * Math.sin(2 * Math.PI * breathFreq / 60 * t)
+            );
+            const hrvSignal = timePoints.map(t => 
+                hrvAmp * Math.sin(2 * Math.PI * hrvFreq * t)
+            );
+            const activitySignal = timePoints.map(t => 
+                activityAmp * Math.sin(2 * Math.PI * activityFreq * t)
+            );
+            const noiseSignal = timePoints.map(() => 
+                (Math.random() - 0.5) * 2 * noiseLevel
+            );
+            
+            // Combine all components
+            const finalSignal = timePoints.map((t, i) => 
+                baselineSignal[i] + breathingSignal[i] + hrvSignal[i] + 
+                activitySignal[i] + noiseSignal[i]
+            );
+            
+            return {
+                baseline: baselineSignal,
+                breathing: breathingSignal,
+                hrv: hrvSignal,
+                activity: activitySignal,
+                noise: noiseSignal,
+                final: finalSignal
+            };
+        }
+        
+        function calculateRiskScore(signal) {
+            const mean = signal.reduce((a, b) => a + b, 0) / signal.length;
+            const variance = signal.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / signal.length;
+            const std = Math.sqrt(variance);
+            const min = Math.min(...signal);
+            const max = Math.max(...signal);
+            const range = max - min;
+            
+            const baseline = parseFloat(document.getElementById('baseline').value);
+            const hrvAmp = parseFloat(document.getElementById('hrvAmp').value);
+            const activityAmp = parseFloat(document.getElementById('activityAmp').value);
+            
+            // Calculate risk (simplified ACPR-like model)
+            const baselineRisk = (baseline - 60) / 40 * 30;
+            const hrvRisk = (10 - hrvAmp) / 10 * 20;
+            const activityRisk = activityAmp / 30 * 25;
+            const rangeRisk = Math.max(0, (range - 20) / 60 * 15);
+            const stdRisk = Math.max(0, (std - 5) / 15 * 10);
+            
+            let riskScore = baselineRisk + hrvRisk + activityRisk + rangeRisk + stdRisk;
+            riskScore = Math.max(0, Math.min(100, riskScore));
+            
+            return {
+                score: riskScore,
+                mean: mean,
+                std: std,
+                min: min,
+                max: max
+            };
+        }
+        
+        function getRiskCategory(score) {
+            if (score < 30) return { text: '✅ Low Risk - Healthy!', color: '#4caf50' };
+            if (score < 50) return { text: '⚠️ Moderate Risk', color: '#ff9800' };
+            if (score < 70) return { text: '🔶 Elevated Risk', color: '#ff5722' };
+            return { text: '🚨 High Risk!', color: '#f44336' };
+        }
+        
+        function updateVisualization() {
+            const signals = generateHeartRateSignal();
+            const risk = calculateRiskScore(signals.final);
+            const category = getRiskCategory(risk.score);
+            
+            // Update risk display
+            document.getElementById('riskValue').textContent = risk.score.toFixed(1);
+            document.getElementById('riskCategory').textContent = category.text;
+            document.getElementById('riskDisplay').style.background = 
+                `linear-gradient(135deg, ${category.color}, ${category.color}dd)`;
+            
+            // Update metrics
+            document.getElementById('meanHR').textContent = risk.mean.toFixed(1);
+            document.getElementById('hrvValue').textContent = risk.std.toFixed(1);
+            document.getElementById('minHR').textContent = risk.min.toFixed(1);
+            document.getElementById('maxHR').textContent = risk.max.toFixed(1);
+            
+            // Create visualization
+            const traces = [
+                {
+                    x: timePoints,
+                    y: signals.baseline,
+                    name: `💙 Baseline = ${document.getElementById('baseline').value} bpm`,
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: {color: '#2196f3', width: 3},
+                    yaxis: 'y1'
+                },
+                {
+                    x: timePoints,
+                    y: signals.breathing,
+                    name: `💨 Breathing (${document.getElementById('breathFreq').value}/min, ±${document.getElementById('breathAmp').value} bpm)`,
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: {color: '#e91e63', width: 2},
+                    fill: 'tozeroy',
+                    fillcolor: 'rgba(233, 30, 99, 0.2)',
+                    yaxis: 'y2'
+                },
+                {
+                    x: timePoints,
+                    y: signals.hrv,
+                    name: `🧡 HRV (±${document.getElementById('hrvAmp').value} bpm) - ${hrvAmp >= 5 ? 'HEALTHY!' : 'Low'}`,
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: {color: '#ff9800', width: 2},
+                    fill: 'tozeroy',
+                    fillcolor: 'rgba(255, 152, 0, 0.2)',
+                    yaxis: 'y3'
+                },
+                {
+                    x: timePoints,
+                    y: signals.activity,
+                    name: `🏃 Activity (±${document.getElementById('activityAmp').value} bpm) - ${activityAmp > 20 ? 'HIGH' : activityAmp > 10 ? 'Medium' : 'Low'}`,
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: {color: '#f44336', width: 2},
+                    fill: 'tozeroy',
+                    fillcolor: 'rgba(244, 67, 54, 0.2)',
+                    yaxis: 'y4'
+                },
+                {
+                    x: timePoints,
+                    y: signals.noise,
+                    name: `📊 Sensor Noise (±${document.getElementById('noise').value} bpm)`,
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: {color: '#9e9e9e', width: 1},
+                    fill: 'tozeroy',
+                    fillcolor: 'rgba(158, 158, 158, 0.2)',
+                    yaxis: 'y5'
+                },
+                {
+                    x: timePoints,
+                    y: signals.final,
+                    name: `<b>❤️ FINAL SIGNAL</b> = All Components Added Together<br>Average=${risk.mean.toFixed(1)} | Variation=${risk.std.toFixed(1)} | Range=${risk.min.toFixed(1)}-${risk.max.toFixed(1)}`,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    line: {color: '#1a237e', width: 3},
+                    marker: {size: 4},
+                    yaxis: 'y6'
+                }
+            ];
+            
+            const layout = {
+                title: {
+                    text: '<b>🫀 Heart Rate Signal - See How Each Part Adds Up!</b>',
+                    font: {size: 18}
+                },
+                showlegend: true,
+                legend: {x: 0.01, y: 0.99, bgcolor: 'rgba(255,255,255,0.95)', font: {size: 11}},
+                grid: {rows: 6, columns: 1, pattern: 'independent', roworder: 'top to bottom'},
+                
+                xaxis: {domain: [0, 1], anchor: 'y1', showticklabels: false},
+                xaxis2: {domain: [0, 1], anchor: 'y2', showticklabels: false},
+                xaxis3: {domain: [0, 1], anchor: 'y3', showticklabels: false},
+                xaxis4: {domain: [0, 1], anchor: 'y4', showticklabels: false},
+                xaxis5: {domain: [0, 1], anchor: 'y5', showticklabels: false},
+                xaxis6: {domain: [0, 1], anchor: 'y6', title: 'Time Point #'},
+                
+                yaxis: {domain: [0.85, 1], anchor: 'x1', title: 'bpm', range: [40, 110]},
+                yaxis2: {domain: [0.68, 0.83], anchor: 'x2', title: '+/- bpm', zeroline: true},
+                yaxis3: {domain: [0.51, 0.66], anchor: 'x3', title: '+/- bpm', zeroline: true},
+                yaxis4: {domain: [0.34, 0.49], anchor: 'x4', title: '+/- bpm', zeroline: true},
+                yaxis5: {domain: [0.17, 0.32], anchor: 'x5', title: '+/- bpm', zeroline: true},
+                yaxis6: {domain: [0, 0.15], anchor: 'x6', title: 'bpm'},
+                
+                margin: {l: 60, r: 20, t: 60, b: 50}
+            };
+            
+            Plotly.newPlot('componentsPlot', traces, layout, {responsive: true, displayModeBar: false});
+        }
+        
+        function resetToDefault() {
+            document.getElementById('baseline').value = 75;
+            document.getElementById('breathAmp').value = 5;
+            document.getElementById('breathFreq').value = 15;
+            document.getElementById('hrvAmp').value = 3;
+            document.getElementById('hrvFreq').value = 0.10;
+            document.getElementById('activityAmp').value = 10;
+            document.getElementById('activityFreq').value = 0.05;
+            document.getElementById('noise').value = 1;
+            updateAll();
+        }
+        
+        function setHealthy() {
+            document.getElementById('baseline').value = 68;
+            document.getElementById('breathAmp').value = 6;
+            document.getElementById('breathFreq').value = 15;
+            document.getElementById('hrvAmp').value = 7;
+            document.getElementById('hrvFreq').value = 0.12;
+            document.getElementById('activityAmp').value = 3;
+            document.getElementById('activityFreq').value = 0.03;
+            document.getElementById('noise').value = 0.5;
+            updateAll();
+        }
+        
+        function setAtRisk() {
+            document.getElementById('baseline').value = 92;
+            document.getElementById('breathAmp').value = 2;
+            document.getElementById('breathFreq').value = 18;
+            document.getElementById('hrvAmp').value = 1;
+            document.getElementById('hrvFreq').value = 0.06;
+            document.getElementById('activityAmp').value = 22;
+            document.getElementById('activityFreq').value = 0.08;
+            document.getElementById('noise').value = 2;
+            updateAll();
+        }
+        
+        function setAthlete() {
+            document.getElementById('baseline').value = 55;
+            document.getElementById('breathAmp').value = 8;
+            document.getElementById('breathFreq').value = 12;
+            document.getElementById('hrvAmp').value = 9;
+            document.getElementById('hrvFreq').value = 0.15;
+            document.getElementById('activityAmp').value = 2;
+            document.getElementById('activityFreq').value = 0.02;
+            document.getElementById('noise').value = 0.3;
+            updateAll();
+        }
+        
+        function setStressed() {
+            document.getElementById('baseline').value = 88;
+            document.getElementById('breathAmp').value = 3;
+            document.getElementById('breathFreq').value = 22;
+            document.getElementById('hrvAmp').value = 1.5;
+            document.getElementById('hrvFreq').value = 0.07;
+            document.getElementById('activityAmp').value = 25;
+            document.getElementById('activityFreq').value = 0.12;
+            document.getElementById('noise').value = 2.5;
+            updateAll();
+        }
+        
+        function updateAll() {
+            // Update displays
+            document.getElementById('baselineValue').textContent = document.getElementById('baseline').value;
+            document.getElementById('breathAmpValue').textContent = document.getElementById('breathAmp').value;
+            document.getElementById('breathFreqValue').textContent = document.getElementById('breathFreq').value;
+            document.getElementById('hrvAmpValue').textContent = document.getElementById('hrvAmp').value;
+            document.getElementById('hrvFreqValue').textContent = document.getElementById('hrvFreq').value;
+            document.getElementById('activityAmpValue').textContent = document.getElementById('activityAmp').value;
+            document.getElementById('activityFreqValue').textContent = document.getElementById('activityFreq').value;
+            document.getElementById('noiseValue').textContent = document.getElementById('noise').value;
+            
+            updateVisualization();
+        }
+        
+        // Event listeners
+        document.querySelectorAll('input[type="range"]').forEach(slider => {
+            slider.addEventListener('input', updateAll);
+        });
+        
+        // Initial render
+        updateAll();
+    </script>
+</body>
+</html>
